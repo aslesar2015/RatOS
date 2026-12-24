@@ -30,5 +30,9 @@ echo_green "Releasing kernel and bootloader packages ..."
 xargs -a /root/.cb2_held_packages apt-mark unhold
 rm -f /root/.cb2_held_packages
 
+echo_green "Disk usage:"
+df -h /
+du -xhd1 "/home/${BASE_USER}" /usr /var 2> /dev/null | sort -rh | head -n 25 || true
+
 # The node module leaves /tmp without the sticky bit.
 chmod 1777 /tmp

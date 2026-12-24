@@ -5,7 +5,8 @@
 # BIGTREETECH CB2 / Pi2 (RK3566), official Armbian image, Debian 13 (trixie) minimal.
 
 BASE_ARCH="arm64"
-BASE_IMAGE_ENLARGEROOT=6500
+# Working space only, the image is shrunk again at the end of the build.
+BASE_IMAGE_ENLARGEROOT=12000
 BASE_IMAGE_RESIZEROOT=600
 BASE_USER_PASSWORD="raspberry"
 

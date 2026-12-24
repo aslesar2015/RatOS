@@ -39,7 +39,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes jq p7zip-full qemu-user-static xz-utils
           command -v 7za
+
+      - name: Make room for the image
+        run: |
           df -h /
+          if (( $(df --output=avail -BG / | tail -1 | tr -dc 0-9) < 35 )); then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            df -h /
+          fi
 
       - name: Compose config
         run: |
@@ -66,6 +73,10 @@ jobs:
           ../../CustomPiOS/src/update-custompios-paths
           sudo modprobe loop
           sudo bash -x ./build_dist
+
+      - name: Show free space
+        if: always()
+        run: df -h /
 
       - name: Check image
         run: |
