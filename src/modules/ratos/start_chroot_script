@@ -19,7 +19,6 @@ echo_green "Installing RatOS"
 
 pushd "/home/${BASE_USER}/printer_data/config"
 
-gitclone RATOS_CONFIG RatOS
 gitclone RATOS_THEME .theme
 pushd "/home/${BASE_USER}"
 gitclone RATOS_CONFIGURATOR ratos-configurator
@@ -70,11 +69,30 @@ check_install_pkgs ${RATOS_DEPS}
 
 
 # Install RatOS Configurator
-sudo -u "${BASE_USER}" bash /home/"${BASE_USER}"/ratos-configurator/scripts/setup.sh
+# The printer configuration is part of the configurator repository now,
+# setup.sh links it to printer_data/config/RatOS.
+RATOS_REPO="/home/${BASE_USER}/ratos-configurator"
+
+mkdir -p /usr/local/etc
+cat << EOF > /usr/local/etc/.ratos.env
+RATOS_USERNAME=${BASE_USER}
+RATOS_USERGROUP=${BASE_USER}
+RATOS_PRINTER_DATA_DIR=/home/${BASE_USER}/printer_data
+MOONRAKER_DIR=/home/${BASE_USER}/moonraker
+KLIPPER_DIR=/home/${BASE_USER}/klipper
+KLIPPER_ENV=/home/${BASE_USER}/klippy-env
+BEACON_DIR=/home/${BASE_USER}/beacon
+EOF
+chmod 0644 /usr/local/etc/.ratos.env
+
+# setup.sh removes this file before linking the CLI and fails if it is missing
+touch /usr/local/bin/ratos
+
+sudo -u "${BASE_USER}" bash "${RATOS_REPO}/app/scripts/setup.sh"
 
 # Start the configurator so extensions can access the API
 echo "Starting RatOS Configurator"
-pushd "/home/${BASE_USER}/ratos-configurator"
+pushd "${RATOS_REPO}/app"
 sudo -u "${BASE_USER}" npm run start &
 # Wait for configurator to start
 # shellcheck disable=SC2016
@@ -86,7 +104,20 @@ echo $PATH
 ls -la /usr/local/bin
 
 # Install RatOS Configuration
-sudo -u "${BASE_USER}" /home/"${BASE_USER}"/printer_data/config/RatOS/scripts/ratos-install.sh
+# ratos-install.sh looks for templates and boards below scripts/ and stops on a
+# fresh system, so run its steps with the right paths. The extensions get
+# verified in end_chroot_script, after the modules that provide them.
+tail -n +2 "${RATOS_REPO}/configuration/templates/initial-printer.template.cfg" \
+    | sudo -u "${BASE_USER}" tee "/home/${BASE_USER}/printer_data/config/printer.cfg" > /dev/null
+ln -sf "${RATOS_REPO}"/configuration/boards/*/*.rules /etc/udev/rules.d/
+sudo -u "${BASE_USER}" bash -c "
+    source '${RATOS_REPO}/configuration/scripts/ratos-common.sh'
+    set -xe
+    install_beacon
+    install_hooks
+    ensure_service_permission
+    ensure_sudo_command_whitelisting
+"
 
 # Create variant file
 echo "${BASE_DISTRO}" > /etc/"${BASE_DISTRO}"-variant

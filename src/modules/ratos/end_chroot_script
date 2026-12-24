@@ -7,6 +7,11 @@
 # Source error handling, leave this in place
 set -xe
 
+sudo -u "${BASE_USER}" bash -c "
+    source '/home/${BASE_USER}/ratos-configurator/configuration/scripts/ratos-common.sh'
+    set -xe
+    verify_registered_extensions
+"
 sudo -u "${BASE_USER}" /home/"${BASE_USER}"/printer_data/config/RatOS/scripts/ratos-post-install.sh
 
 # Stop the configurator, curl will fail so disable exit on error

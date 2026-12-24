@@ -28,6 +28,10 @@ IS_REQ_PREINSTALL_PIP="numpy>=2.1"
 NETWORK_NETWORK_MANAGER="no"
 NETWORK_WPA_SUPPLICANT="no"
 
+# The configurator has a v9 lockfile and keeps its pnpm overrides in package.json,
+# which newer major versions do not read.
+NODE_PNPM_VERSION="9"
+
 # Any NETWORK value other than "n" makes the installer pull in NetworkManager and reboot.
 KLIPPERSCREEN_INSTALL_ENV="SERVICE=y BACKEND=X START=0 NETWORK=n"
 
@@ -46,5 +50,6 @@ export IS_REQ_PREINSTALL_DEPS
 export IS_REQ_PREINSTALL_PIP
 export NETWORK_NETWORK_MANAGER
 export NETWORK_WPA_SUPPLICANT
+export NODE_PNPM_VERSION
 export KLIPPERSCREEN_INSTALL_ENV
 export MODULES

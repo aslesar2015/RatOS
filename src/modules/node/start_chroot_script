@@ -16,7 +16,7 @@ chmod 777 /tmp
 curl -fsSL https://deb.nodesource.com/setup_18.x | bash - &&\
 apt update && apt install nodejs -y 
 
-npm install -g pnpm
+npm install -g "pnpm${NODE_PNPM_VERSION:+@${NODE_PNPM_VERSION}}"
 if ! which pnpm &> /dev/null; then
 	echo "pnpm not found after sourcing"
 	exit 1
