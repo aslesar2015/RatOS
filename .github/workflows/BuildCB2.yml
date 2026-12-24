@@ -118,7 +118,8 @@ jobs:
             *.img.xz.sha256
           compression-level: 0
           if-no-files-found: error
-          retention-days: 14
+          # Keep artifact storage within the GitHub Free allowance
+          retention-days: 3
 
       - name: Upload build log
         if: always()
@@ -127,3 +128,4 @@ jobs:
           name: build-log
           path: repository/src/build.log
           if-no-files-found: ignore
+          retention-days: 3
