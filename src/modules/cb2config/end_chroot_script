@@ -17,7 +17,11 @@ chmod 0755 /usr/bin/start_hotspot.sh
 # create_ap starts its own instances of these.
 for service in dnsmasq hostapd; do
     if [[ -f "/usr/lib/systemd/system/${service}.service" ]]; then
-        systemctl_if_exists disable "${service}.service"
+        systemctl disable "${service}.service" || true
+        if systemctl is-enabled "${service}.service" &> /dev/null; then
+            echo_red "${service} is still enabled!"
+            exit 1
+        fi
     fi
 done
 
@@ -36,3 +40,15 @@ du -xhd1 "/home/${BASE_USER}" /usr /var 2> /dev/null | sort -rh | head -n 25 || 
 
 # The node module leaves /tmp without the sticky bit.
 chmod 1777 /tmp
+
+# The image cannot be unmounted while something started in here is running,
+# e.g. the server of the configurator.
+echo_green "Stopping leftover processes ..."
+for proc in /proc/[0-9]*; do
+    pid="${proc#/proc/}"
+    if [[ "${pid}" != "$$" && "${proc}/root" -ef / ]]; then
+        echo "${pid}: $(tr '\0' ' ' < "${proc}/cmdline" || true)"
+        kill -9 "${pid}" || true
+    fi
+done
+sleep 1

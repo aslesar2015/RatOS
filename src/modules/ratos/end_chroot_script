@@ -11,8 +11,12 @@ sudo -u "${BASE_USER}" bash -c "
     source '/home/${BASE_USER}/ratos-configurator/configuration/scripts/ratos-common.sh'
     set -xe
     verify_registered_extensions
+    patch_klipperscreen_service_restarts
+    ratos extensions symlink
 "
-sudo -u "${BASE_USER}" /home/"${BASE_USER}"/printer_data/config/RatOS/scripts/ratos-post-install.sh
+# ratos-post-install.sh stops if ModemManager is not installed, so its other
+# steps run above.
+systemctl mask ModemManager.service
 
 # Stop the configurator, curl will fail so disable exit on error
 set +e
@@ -25,7 +29,7 @@ retries=0
 while [ "$(pgrep -f -c "ratos-configurator")" -gt 0 ]; do
     if [ $retries -gt 10 ]; then
         echo "Configurator did not stop, killing it..."
-        pkill -f "ratos-configurator"
+        pkill -f "ratos-configurator" || true
         if [ $retries -gt 12 ]; then
             echo "Configurator cannot be killed.. :("
             break
@@ -44,7 +48,7 @@ if [ "$(pgrep -f -c "KlipperScreen")" -gt 0 ]; then
     while [ "$(pgrep -f -c "KlipperScreen")" -gt 0 ]; do
         if [ $retries -gt 10 ]; then
             echo "KlipperScreen did not stop, killing it..."
-            pkill -f "KlipperScreen"
+            pkill -f "KlipperScreen" || true
             if [ $retries -gt 12 ]; then
                 echo "KlipperScreen cannot be killed.. :("
                 break

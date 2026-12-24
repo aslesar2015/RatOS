@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# GPT support for the image resize functions of CustomPiOS 1.5.0.
+# GPT support for the image resize functions of CustomPiOS 1.5.0, and a fix for
+# its package lookup.
 #
 # CustomPiOS deletes and recreates the partition with scripted fdisk input made
 # for MBR, and cuts off the backup GPT when shrinking. build_dist appends this
@@ -39,6 +40,7 @@ function enlarge_ext() {
   gpt_check_ext "$lodev"
   resize2fs -p "$lodev"
   losetup -d "$lodev"
+  trap - EXIT
 }
 
 function shrink_ext() {
@@ -65,4 +67,17 @@ function shrink_ext() {
   truncate --size=$(((start + sectors + 2048) * 512)) "$image"
   sfdisk --relocate gpt-bak-std "$image"
   sfdisk --verify "$image"
+  # minimize_ext leaves a trap for its loop device, which is detached by now
+  trap - EXIT
+}
+
+# The original also reports packages that are only referred to by others, like
+# policykit-1 in Debian 13, and the install fails.
+function is_in_apt() {
+  if apt-cache policy "$1" | grep -q "Candidate: [^(]" \
+    || apt-get install --simulate --yes "$1" &> /dev/null; then
+    echo 1
+  else
+    echo 0
+  fi
 }
