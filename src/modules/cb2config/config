@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# shellcheck disable=all
+
+[ -n "$CB2CONFIG_ENV_FILE" ] || CB2CONFIG_ENV_FILE="/boot/armbianEnv.txt"
+# The CB2 device tree already routes spi3 to its M1 pins; this overlay only
+# enables the controller and adds the spidev node (/dev/spidev3.0).
+[ -n "$CB2CONFIG_SPI_OVERLAY" ] || CB2CONFIG_SPI_OVERLAY="rk3566-spi3-m0-cs0-spidev"
+[ -n "$CB2CONFIG_DEPS" ] || CB2CONFIG_DEPS="curl wget unzip rfkill iw wpasupplicant wireless-regdb hostapd"

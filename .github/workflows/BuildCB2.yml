@@ -1,0 +1,118 @@
+name: Build RatOS for CB2
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "cb2-armbian-trixie"
+
+concurrency:
+  group: cb2-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Native arm64, so the chroot does not run through qemu
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout RatOS
+        uses: actions/checkout@v4
+        with:
+          path: repository
+
+      - name: Checkout CustomPiOS
+        uses: actions/checkout@v4
+        with:
+          repository: guysoft/CustomPiOS
+          ref: 1.5.0
+          path: CustomPiOS
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes jq p7zip-full qemu-user-static xz-utils
+          command -v 7za
+          df -h /
+
+      - name: Compose config
+        run: |
+          cd repository
+          cat config/default config/armbian/default config/armbian/CB2 > src/config
+          bash -n src/config
+
+      - name: Download and verify Armbian image
+        run: |
+          cd repository/src
+          source ./config
+          mkdir -p image && cd image
+          curl -fsSL --retry 5 -o base.sha "${DOWNLOAD_URL_CHECKSUM}"
+          read -r hash name < base.sha
+          name="$(basename "${name#\*}")"
+          [[ "${hash}" =~ ^[0-9a-f]{64}$ && "${name}" == *trixie*minimal.img.xz ]]
+          curl -fL --retry 5 -o "${name}" "${DOWNLOAD_URL_IMAGE}"
+          echo "${hash}  ${name}" | sha256sum --check
+          echo "Base image: ${name}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Build image
+        run: |
+          cd repository/src
+          ../../CustomPiOS/src/update-custompios-paths
+          sudo modprobe loop
+          sudo bash -x ./build_dist
+
+      - name: Check image
+        run: |
+          cd repository/src/workspace
+          image="$(ls ./*.img)"
+          sudo sfdisk --verify "${image}"
+          loop="$(sudo losetup -f --show -P -r "${image}")"
+          mnt="$(mktemp -d)"
+          trap 'sudo umount "${mnt}" 2> /dev/null || true; sudo losetup -d "${loop}"' EXIT
+          sudo e2fsck -fn "${loop}p1"
+          sudo mount -o ro,noload "${loop}p1" "${mnt}"
+          sudo cat "${mnt}/boot/armbianEnv.txt"
+          failed=0
+          for unit in klipper moonraker KlipperScreen ratos-configurator crowsnest nginx klipper_mcu create_ap wpa_supplicant@wlan0 systemd-networkd; do
+            if sudo test -L "${mnt}/etc/systemd/system/multi-user.target.wants/${unit}.service"; then
+              echo "OK      ${unit}"
+            else
+              echo "MISSING ${unit}"; failed=1
+            fi
+          done
+          exit "${failed}"
+
+      - name: Compress image
+        run: |
+          rm -f repository/src/image/*.img.xz
+          name="$(date +%Y-%m-%d)-RatOS-$(cat repository/src/version)-armbian-CB2-trixie.img"
+          sudo mv repository/src/workspace/*.img "${name}"
+          sudo chown "$(id -u):$(id -g)" "${name}"
+          xz -T0 -6 "${name}"
+          sha256sum "${name}.xz" > "${name}.xz.sha256"
+          ls -lh "${name}.xz"
+
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: RatOS-CB2-trixie
+          path: |
+            *.img.xz
+            *.img.xz.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: repository/src/build.log
+          if-no-files-found: ignore

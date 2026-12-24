@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# GPL V3
+########
+# shellcheck enable=require-variable-braces
+
+set -Ee
+
+# shellcheck disable=SC1091
+source /common.sh
+install_cleanup_trap
+
+# wpa_supplicant has to release wlan0 before create_ap can use it.
+echo_green "Installing hotspot script ..."
+unpack /filesystem/hotspot / root
+chmod 0755 /usr/bin/start_hotspot.sh
+
+# create_ap starts its own instances of these.
+for service in dnsmasq hostapd; do
+    if [[ -f "/usr/lib/systemd/system/${service}.service" ]]; then
+        systemctl_if_exists disable "${service}.service"
+    fi
+done
+
+if systemctl is-enabled NetworkManager.service &> /dev/null; then
+    echo_red "NetworkManager got installed and would fight over wlan0!"
+    exit 1
+fi
+
+echo_green "Releasing kernel and bootloader packages ..."
+xargs -a /root/.cb2_held_packages apt-mark unhold
+rm -f /root/.cb2_held_packages
+
+# The node module leaves /tmp without the sticky bit.
+chmod 1777 /tmp

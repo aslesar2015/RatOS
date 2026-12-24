@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Shebang for better file detection
+# shellcheck enable=require-variable-braces
+
+# BIGTREETECH CB2 / Pi2 (RK3566), official Armbian image, Debian 13 (trixie) minimal.
+
+BASE_ARCH="arm64"
+BASE_IMAGE_ENLARGEROOT=6500
+BASE_IMAGE_RESIZEROOT=600
+BASE_USER_PASSWORD="raspberry"
+
+# Armbian images for this board have a single ext4 partition on a GPT disk.
+BASE_ROOT_PARTITION="1"
+BASE_BOOT_PARTITION="1"
+
+# Armbian only keeps the latest build, so there is no stable file name to pin.
+# The checksum file behind this alias contains both the hash and the file name.
+CB2_IMAGE_ALIAS="https://dl.armbian.com/bigtreetech-cb2/Trixie_current_minimal"
+DOWNLOAD_URL_CHECKSUM="${CB2_IMAGE_ALIAS}.sha"
+DOWNLOAD_URL_IMAGE="${CB2_IMAGE_ALIAS}"
+
+# libatlas was dropped from Debian 13, and numpy 1.23 does not support Python 3.13.
+IS_REQ_PREINSTALL_DEPS="python3-numpy python3-matplotlib libopenblas-dev libgfortran5"
+IS_REQ_PREINSTALL_PIP="numpy>=2.1"
+
+# Wi-Fi is handled by wpa_supplicant + systemd-networkd, because the RatOS
+# Configurator writes /etc/wpa_supplicant/wpa_supplicant.conf.
+NETWORK_NETWORK_MANAGER="no"
+NETWORK_WPA_SUPPLICANT="no"
+
+# Any NETWORK value other than "n" makes the installer pull in NetworkManager and reboot.
+KLIPPERSCREEN_INSTALL_ENV="SERVICE=y BACKEND=X START=0 NETWORK=n"
+
+MODULES="base(cb2config(pkgupgrade,network,armbian(klipper,node,is_req_preinstall,moonraker,ratos(mainsail,crowsnest,linear_movement_analysis,timelapse,klipperscreen,rpi_mcu,disable-services(hotspot_cb1),dfu-util))))"
+
+# export Variables
+export BASE_ARCH
+export BASE_IMAGE_ENLARGEROOT
+export BASE_IMAGE_RESIZEROOT
+export BASE_USER_PASSWORD
+export BASE_ROOT_PARTITION
+export BASE_BOOT_PARTITION
+export DOWNLOAD_URL_CHECKSUM
+export DOWNLOAD_URL_IMAGE
+export IS_REQ_PREINSTALL_DEPS
+export IS_REQ_PREINSTALL_PIP
+export NETWORK_NETWORK_MANAGER
+export NETWORK_WPA_SUPPLICANT
+export KLIPPERSCREEN_INSTALL_ENV
+export MODULES

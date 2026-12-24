@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Board setup for BIGTREETECH CB2 / Pi2 on Armbian (Debian 13)
+# GPL V3
+########
+# shellcheck enable=require-variable-braces
+
+set -Ee
+
+export DEBIAN_FRONTEND=noninteractive
+
+# shellcheck disable=SC1091
+source /common.sh
+install_cleanup_trap
+
+# Kernel, device tree and bootloader must stay as shipped while in the chroot.
+echo_green "Holding kernel and bootloader packages during the build ..."
+dpkg-query -W -f='${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' 2> /dev/null \
+    | sort -u > /root/.cb2_held_packages || true
+if [[ ! -s /root/.cb2_held_packages ]]; then
+    echo_red "No Armbian kernel packages found, unexpected base image!"
+    exit 1
+fi
+xargs -a /root/.cb2_held_packages apt-mark hold
+
+echo_green "Installing board dependencies ..."
+apt-get update
+# shellcheck disable=SC2086
+apt-get install --yes ${CB2CONFIG_DEPS}
+
+echo_green "Preparing user ${BASE_USER} ..."
+# The base module uses DES crypt, which cuts passwords off after 8 characters.
+echo "${BASE_USER}:${BASE_USER_PASSWORD}" | chpasswd
+# Debian 13 creates home directories with mode 0700, nginx has to read mainsail.
+chmod 0755 "/home/${BASE_USER}"
+for group in spi netdev plugdev games input render; do
+    groupadd -f --system "${group}"
+done
+usermod -aG spi,input,render "${BASE_USER}"
+
+echo_green "Enabling SPI ..."
+overlay_file="$(find -L /boot/dtb/rockchip/overlay -name "*${CB2CONFIG_SPI_OVERLAY}.dtbo" -print -quit)"
+if [[ -z "${overlay_file}" ]]; then
+    echo_red "Overlay ${CB2CONFIG_SPI_OVERLAY} is not part of this kernel!"
+    exit 1
+fi
+prefix="$(basename "${overlay_file}" "-${CB2CONFIG_SPI_OVERLAY}.dtbo")"
+sed -i '/^overlay_prefix=/d;/^overlays=/d' "${CB2CONFIG_ENV_FILE}"
+{
+    echo "overlay_prefix=${prefix}"
+    echo "overlays=${CB2CONFIG_SPI_OVERLAY}"
+} >> "${CB2CONFIG_ENV_FILE}"
+
+# RatOS expects the interfaces to be called eth0 and wlan0.
+echo_green "Using classic network interface names ..."
+if grep -q '^extraargs=' "${CB2CONFIG_ENV_FILE}"; then
+    sed -i 's/^extraargs=.*/& net.ifnames=0/' "${CB2CONFIG_ENV_FILE}"
+else
+    echo "extraargs=net.ifnames=0" >> "${CB2CONFIG_ENV_FILE}"
+fi
+cat "${CB2CONFIG_ENV_FILE}"
+
+echo_green "Configuring network ..."
+unpack /filesystem/root / root
+chmod 0600 /etc/wpa_supplicant/wpa_supplicant.conf
+ln -sf wpa_supplicant.conf /etc/wpa_supplicant/wpa_supplicant-wlan0.conf
+systemctl_if_exists enable systemd-networkd.service wpa_supplicant@wlan0.service
