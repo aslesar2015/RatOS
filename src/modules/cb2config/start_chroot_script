@@ -14,8 +14,9 @@ install_cleanup_trap
 
 # Kernel, device tree and bootloader must stay as shipped while in the chroot.
 echo_green "Holding kernel and bootloader packages during the build ..."
-dpkg-query -W -f='${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' 2> /dev/null \
-    | sort -u > /root/.cb2_held_packages || true
+# dpkg-query also lists virtual packages, keep the installed ones only.
+dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' 2> /dev/null \
+    | awk '$1 == "ii" { print $2 }' | sort -u > /root/.cb2_held_packages || true
 if [[ ! -s /root/.cb2_held_packages ]]; then
     echo_red "No Armbian kernel packages found, unexpected base image!"
     exit 1
