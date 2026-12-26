@@ -43,6 +43,21 @@ if systemctl is-enabled NetworkManager.service &> /dev/null; then
     exit 1
 fi
 
+echo_green "Checking klippy-env and the Klipper version ..."
+klippy_env="/home/${BASE_USER}/klippy-env"
+sudo -u "${BASE_USER}" "${klippy_env}/bin/pip" check
+sudo -u "${BASE_USER}" "${klippy_env}/bin/python" -c \
+    "import sys, cffi, greenlet, can, numpy, scipy.ndimage, matplotlib, pygam; print(sys.version)"
+klipper_pin="$(awk '/^\[/ { klipper = ($0 == "[update_manager klipper]") }
+    klipper && $1 == "pinned_commit:" { print $2 }' \
+    "/home/${BASE_USER}/ratos-configurator/configuration/moonraker.conf")"
+klipper_head="$(sudo -u "${BASE_USER}" git -C "/home/${BASE_USER}/klipper" rev-parse HEAD)"
+echo "Klipper: ${klipper_head}, pinned by RatOS: ${klipper_pin}"
+if [[ -z "${klipper_pin}" || "${klipper_head}" != "${klipper_pin}" ]]; then
+    echo_red "Klipper is not at the commit RatOS expects!"
+    exit 1
+fi
+
 echo_green "Releasing kernel and bootloader packages ..."
 xargs -a /root/.cb2_held_packages apt-mark unhold
 rm -f /root/.cb2_held_packages

@@ -72,9 +72,21 @@ unpack /filesystem/home/"${BASE_USER}" /home/"${BASE_USER}" "${BASE_USER}"
 ## create python virtualenv and install klipper requirements
 pushd "/home/${BASE_USER}" &> /dev/null || exit 1
 echo_green "Creating Virtualenv for Klipper (klippy-env) ..."
-sudo -u "${BASE_USER}" virtualenv -p python3 "${KLIPPER_PYTHON_DIR}"
+sudo -u "${BASE_USER}" virtualenv -p "${KLIPPER_PYTHON}" "${KLIPPER_PYTHON_DIR}"
+if [[ -n "${KLIPPER_PIP_CONSTRAINTS}" ]]; then
+    echo_green "Limiting package versions in klippy-env ..."
+    # shellcheck disable=SC2086
+    printf '%s\n' ${KLIPPER_PIP_CONSTRAINTS} \
+        | sudo -u "${BASE_USER}" tee "${KLIPPER_PYTHON_DIR}/constraints.txt"
+    printf '[install]\nconstraint = %s\n' "${KLIPPER_PYTHON_DIR}/constraints.txt" \
+        | sudo -u "${BASE_USER}" tee "${KLIPPER_PYTHON_DIR}/pip.conf"
+fi
 echo_green "Installing klippy Python Dependencies ..."
 sudo -u "${BASE_USER}" "${KLIPPER_PYTHON_DIR}"/bin/pip install -r "${KLIPPER_SRC_DIR}"/"${KLIPPER_PYENV_REQ}"
+if [[ -n "${KLIPPER_PIP_EXTRA}" ]]; then
+    # shellcheck disable=SC2086
+    sudo -u "${BASE_USER}" "${KLIPPER_PYTHON_DIR}"/bin/pip install ${KLIPPER_PIP_EXTRA}
+fi
 popd &> /dev/null || exit 1
 
 # Compile python files

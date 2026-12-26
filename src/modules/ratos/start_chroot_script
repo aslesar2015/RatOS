@@ -115,9 +115,14 @@ sudo -u "${BASE_USER}" bash -c "
     set -xe
     install_beacon
     install_hooks
-    ensure_service_permission
+    # Counts with ((x++)), which returns 1 for the first entry and trips set -e
+    if ! ensure_service_permission; then exit 1; fi
     ensure_sudo_command_whitelisting
 "
+
+echo_green "Installing Python requirements of the RatOS Klipper extensions ..."
+sudo -u "${BASE_USER}" "/home/${BASE_USER}/klippy-env/bin/pip" install \
+    -r "${RATOS_REPO}/configuration/klippy/requirements.txt"
 
 # Create variant file
 echo "${BASE_DISTRO}" > /etc/"${BASE_DISTRO}"-variant

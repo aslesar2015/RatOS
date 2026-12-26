@@ -20,9 +20,22 @@ CB2_IMAGE_ALIAS="https://dl.armbian.com/bigtreetech-cb2/Trixie_current_minimal"
 DOWNLOAD_URL_CHECKSUM="${CB2_IMAGE_ALIAS}.sha"
 DOWNLOAD_URL_IMAGE="${CB2_IMAGE_ALIAS}"
 
-# libatlas was dropped from Debian 13, and numpy 1.23 does not support Python 3.13.
+# RatOS 2.1.1 and later use their own Klipper fork. The head of this branch is the
+# commit pinned in moonraker.conf, so the RatOS updater has nothing to migrate.
+KLIPPER_REPO_SHIP="https://github.com/Rat-OS/klipper.git"
+KLIPPER_REPO_BRANCH="ratos/v2.1.x"
+
+# RatOS needs pygam 0.9.1, which does not support Python 3.13 of Debian 13.
+# cb2config installs this interpreter, only klippy-env uses it. pygam needs
+# scipy < 1.12 and that needs numpy < 2, but newer matplotlib pulls in numpy 2.
+KLIPPER_PYTHON="/opt/python/python3.12"
+KLIPPER_PIP_CONSTRAINTS="numpy>=1.26,<2 scipy>=1.11.4,<1.12 matplotlib<3.11 setuptools<81"
+# python-can 3.3.4 imports pkg_resources
+KLIPPER_PIP_EXTRA="setuptools<81"
+
+# libatlas was dropped from Debian 13.
 IS_REQ_PREINSTALL_DEPS="python3-numpy python3-matplotlib libopenblas-dev libgfortran5"
-IS_REQ_PREINSTALL_PIP="numpy>=2.1"
+IS_REQ_PREINSTALL_PIP="numpy>=1.26,<2"
 
 # Wi-Fi is handled by wpa_supplicant + systemd-networkd, because the RatOS
 # Configurator writes /etc/wpa_supplicant/wpa_supplicant.conf.
@@ -47,6 +60,11 @@ export BASE_ROOT_PARTITION
 export BASE_BOOT_PARTITION
 export DOWNLOAD_URL_CHECKSUM
 export DOWNLOAD_URL_IMAGE
+export KLIPPER_REPO_SHIP
+export KLIPPER_REPO_BRANCH
+export KLIPPER_PYTHON
+export KLIPPER_PIP_CONSTRAINTS
+export KLIPPER_PIP_EXTRA
 export IS_REQ_PREINSTALL_DEPS
 export IS_REQ_PREINSTALL_PIP
 export NETWORK_NETWORK_MANAGER

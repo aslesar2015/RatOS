@@ -28,4 +28,10 @@ gcc-arm-none-eabi binutils-arm-none-eabi libusb-1.0-0 libusb-1.0-0-dev pkg-confi
 [ -n "$KLIPPER_USER_DIRS" ] || KLIPPER_USER_DIRS="printer_data printer_data/config \
 printer_data/comms printer_data/logs"
 
+# Interpreter for the virtualenv, a list of version limits that apply to every
+# pip run in it (including later updates), and additional packages
+[ -n "$KLIPPER_PYTHON" ] || KLIPPER_PYTHON="python3"
+[ -n "$KLIPPER_PIP_CONSTRAINTS" ] || KLIPPER_PIP_CONSTRAINTS=""
+[ -n "$KLIPPER_PIP_EXTRA" ] || KLIPPER_PIP_EXTRA=""
+
 [ -n "$KLIPPER_PYENV_REQ" ] || KLIPPER_PYENV_REQ="scripts/klippy-requirements.txt"

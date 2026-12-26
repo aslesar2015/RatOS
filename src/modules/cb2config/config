@@ -6,3 +6,9 @@
 # enables the controller and adds the spidev node (/dev/spidev3.0).
 [ -n "$CB2CONFIG_SPI_OVERLAY" ] || CB2CONFIG_SPI_OVERLAY="rk3566-spi3-m0-cs0-spidev"
 [ -n "$CB2CONFIG_DEPS" ] || CB2CONFIG_DEPS="curl wget unzip rfkill iw wpasupplicant wireless-regdb hostapd"
+
+# uv is only used during the build, to install Python for klippy-env
+[ -n "$CB2CONFIG_UV_VERSION" ] || CB2CONFIG_UV_VERSION="0.14.0"
+[ -n "$CB2CONFIG_UV_SHA256" ] || CB2CONFIG_UV_SHA256="8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
+[ -n "$CB2CONFIG_PYTHON_VERSION" ] || CB2CONFIG_PYTHON_VERSION="3.12"
+[ -n "$CB2CONFIG_PYTHON_DIR" ] || CB2CONFIG_PYTHON_DIR="/opt/python"

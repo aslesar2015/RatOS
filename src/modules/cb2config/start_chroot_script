@@ -28,6 +28,37 @@ apt-get update
 # shellcheck disable=SC2086
 apt-get install --yes ${CB2CONFIG_DEPS}
 
+echo_green "Installing Python ${CB2CONFIG_PYTHON_VERSION} for klippy-env ..."
+uv_dir="$(mktemp -d)"
+curl -fsSL --retry 5 -o "${uv_dir}/uv.tar.gz" \
+    "https://github.com/astral-sh/uv/releases/download/${CB2CONFIG_UV_VERSION}/uv-aarch64-unknown-linux-gnu.tar.gz"
+echo "${CB2CONFIG_UV_SHA256}  ${uv_dir}/uv.tar.gz" | sha256sum --check
+tar -xzf "${uv_dir}/uv.tar.gz" -C "${uv_dir}" --strip-components=1
+install -d -m 0755 "${CB2CONFIG_PYTHON_DIR}"
+UV_CACHE_DIR="${uv_dir}/cache" UV_PYTHON_INSTALL_DIR="${CB2CONFIG_PYTHON_DIR}" \
+    "${uv_dir}/uv" python install --no-bin "${CB2CONFIG_PYTHON_VERSION}"
+rm -rf "${uv_dir}"
+python_bin="$(find "${CB2CONFIG_PYTHON_DIR}" -path "*/bin/python${CB2CONFIG_PYTHON_VERSION}" -print -quit)"
+ln -s "${python_bin}" "${CB2CONFIG_PYTHON_DIR}/python${CB2CONFIG_PYTHON_VERSION}"
+sudo -u "${BASE_USER}" "${CB2CONFIG_PYTHON_DIR}/python${CB2CONFIG_PYTHON_VERSION}" -V
+
+# The RatOS updater asks for libopenblas-base, which Debian 13 does not have.
+echo_green "Installing a libopenblas-base placeholder package ..."
+pkg_dir="$(mktemp -d)"
+chmod 0755 "${pkg_dir}"
+mkdir "${pkg_dir}/DEBIAN"
+cat << EOF > "${pkg_dir}/DEBIAN/control"
+Package: libopenblas-base
+Version: 0.3.29+ratos1
+Architecture: all
+Maintainer: RatOS CB2 image <root@localhost>
+Depends: libopenblas0
+Description: Placeholder that pulls in libopenblas0 for RatOS
+EOF
+dpkg-deb --root-owner-group --build "${pkg_dir}" /tmp/libopenblas-base.deb
+apt-get install --yes /tmp/libopenblas-base.deb
+rm -rf "${pkg_dir}" /tmp/libopenblas-base.deb
+
 echo_green "Preparing user ${BASE_USER} ..."
 # The base module uses DES crypt, which cuts passwords off after 8 characters.
 echo "${BASE_USER}:${BASE_USER_PASSWORD}" | chpasswd
