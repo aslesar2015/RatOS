@@ -14,6 +14,19 @@ echo_green "Installing hotspot script ..."
 unpack /filesystem/hotspot / root
 chmod 0755 /usr/bin/start_hotspot.sh
 
+# iw 6 prints frequencies as "2412.0 MHz", create_ap only expects "2412 MHz" and
+# reports that the adapter can not transmit to the channel.
+create_ap_bin="$(command -v create_ap)"
+sed -i '/get_adapter_info ${IFACE} | grep/s/ MHz \\\[/\\(\\.[0-9]*\\)\\? MHz \\[/' "${create_ap_bin}"
+if [[ "$(grep -cF '\(\.[0-9]*\)\? MHz' "${create_ap_bin}")" != "2" ]]; then
+    echo_red "Could not patch the channel check of create_ap!"
+    exit 1
+fi
+
+# The CustomPiOS base module adds this value, OpenSSH 10 refuses to start with it.
+echo_green "Removing the IPQoS setting unsupported by OpenSSH 10 ..."
+sed -i '/^IPQoS 0x00$/d' /etc/ssh/sshd_config /etc/ssh/ssh_config
+
 # create_ap starts its own instances of these.
 for service in dnsmasq hostapd; do
     if [[ -f "/usr/lib/systemd/system/${service}.service" ]]; then

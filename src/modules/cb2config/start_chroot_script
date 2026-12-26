@@ -58,6 +58,10 @@ if grep -q '^extraargs=' "${CB2CONFIG_ENV_FILE}"; then
 else
     echo "extraargs=net.ifnames=0" >> "${CB2CONFIG_ENV_FILE}"
 fi
+# Some tools (seen after preparing a card on Windows) rewrite the primary GPT
+# header with a wrong partition table address. U-Boot copes with that, but the
+# kernel only uses the intact backup GPT when it gets the gpt parameter.
+sed -i 's/^extraargs=.*/& gpt/' "${CB2CONFIG_ENV_FILE}"
 cat "${CB2CONFIG_ENV_FILE}"
 
 echo_green "Configuring network ..."
