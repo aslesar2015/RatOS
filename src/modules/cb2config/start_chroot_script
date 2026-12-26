@@ -82,6 +82,11 @@ sed -i '/^overlay_prefix=/d;/^overlays=/d' "${CB2CONFIG_ENV_FILE}"
     echo "overlays=${CB2CONFIG_SPI_OVERLAY}"
 } >> "${CB2CONFIG_ENV_FILE}"
 
+# RatOS warns about any other governor. armbian-hardware-optimize applies this file.
+echo_green "Setting the CPU governor ..."
+sed -i 's/^GOVERNOR=.*/GOVERNOR=performance/' /etc/default/cpufrequtils
+grep -x 'GOVERNOR=performance' /etc/default/cpufrequtils
+
 # RatOS expects the interfaces to be called eth0 and wlan0.
 echo_green "Using classic network interface names ..."
 if grep -q '^extraargs=' "${CB2CONFIG_ENV_FILE}"; then
