@@ -53,6 +53,11 @@ usermod -a -G "${KLIPPER_USER_GROUPS}" "${BASE_USER}"
 ## Clone klipper repo
 pushd "/home/${BASE_USER}" &> /dev/null || exit 1
 gitclone KLIPPER_REPO klipper
+for tag in ${KLIPPER_EXTRA_TAGS}; do
+    sudo -u "${BASE_USER}" git -C klipper fetch --no-tags \
+        https://github.com/Klipper3d/klipper.git "refs/tags/${tag}:refs/tags/${tag}"
+done
+sudo -u "${BASE_USER}" git -C klipper describe --tags --long
 
 ## Create needed dirs
 for dir in ${KLIPPER_USER_DIRS}; do

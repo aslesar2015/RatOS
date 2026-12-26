@@ -24,6 +24,8 @@ DOWNLOAD_URL_IMAGE="${CB2_IMAGE_ALIAS}"
 # commit pinned in moonraker.conf, so the RatOS updater has nothing to migrate.
 KLIPPER_REPO_SHIP="https://github.com/Rat-OS/klipper.git"
 KLIPPER_REPO_BRANCH="ratos/v2.1.x"
+# The fork has no tags after v0.10.0 and would report 0.10.0 instead of 0.12.0
+KLIPPER_EXTRA_TAGS="v0.11.0 v0.12.0"
 
 # RatOS needs pygam 0.9.1, which does not support Python 3.13 of Debian 13.
 # cb2config installs this interpreter, only klippy-env uses it. pygam needs
@@ -62,6 +64,7 @@ export DOWNLOAD_URL_CHECKSUM
 export DOWNLOAD_URL_IMAGE
 export KLIPPER_REPO_SHIP
 export KLIPPER_REPO_BRANCH
+export KLIPPER_EXTRA_TAGS
 export KLIPPER_PYTHON
 export KLIPPER_PIP_CONSTRAINTS
 export KLIPPER_PIP_EXTRA

@@ -28,6 +28,10 @@ gcc-arm-none-eabi binutils-arm-none-eabi libusb-1.0-0 libusb-1.0-0-dev pkg-confi
 [ -n "$KLIPPER_USER_DIRS" ] || KLIPPER_USER_DIRS="printer_data printer_data/config \
 printer_data/comms printer_data/logs"
 
+# Tags to add from the official repository, for forks that do not carry them.
+# Klipper derives its version number from the latest tag.
+[ -n "$KLIPPER_EXTRA_TAGS" ] || KLIPPER_EXTRA_TAGS=""
+
 # Interpreter for the virtualenv, a list of version limits that apply to every
 # pip run in it (including later updates), and additional packages
 [ -n "$KLIPPER_PYTHON" ] || KLIPPER_PYTHON="python3"
